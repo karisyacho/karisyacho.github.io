@@ -47,8 +47,11 @@ figure, h1, h2, h3, p { margin: 0; }
   position: sticky;
   z-index: 5;
   top: 0;
-  background: #121315fa;
-  border-bottom: 1px solid #ffffff10;
+  background: #121315f2;
+}
+/* 帯で区切らず、層で重ねる。見出しや写真がヘッダーの下をくぐって見える（手本の lusion から）。 */
+@supports (backdrop-filter: blur(1px)) {
+  .site-header { background: #12131596; backdrop-filter: blur(18px) saturate(135%); }
 }
 .header-inner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.25rem; min-height: 4.45rem; }
 .wordmark { display: inline-flex; align-items: baseline; gap: .6rem; width: fit-content; white-space: nowrap; }
@@ -123,13 +126,7 @@ figure, h1, h2, h3, p { margin: 0; }
 .hero-description span { white-space: nowrap; }
 .hero-works { display: inline-flex; align-items: center; gap: .9rem; min-height: 2.75rem; margin-top: 1.35rem; color: var(--accent); font-size: .78rem; text-decoration: underline; text-underline-offset: .3em; }
 .hero-works:hover { color: white; }
-.hero-copy, .hero-inner .round-cta { animation: arrive 650ms cubic-bezier(.22,.61,.36,1) both; }
-.hero-inner .round-cta { animation-delay: 100ms; }
-@keyframes arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) {
-  .hero-copy, .hero-inner .round-cta { animation: arrive-gentle 250ms ease-out both; }
-  @keyframes arrive-gentle { from { opacity: .78; } to { opacity: 1; } }
-}
+/* 最初の画面の文字も、ほかの章と同じ入場（下の「サイト全体の演出」）で上がる。 */
 
 .selected-section { padding-block: var(--section-space); background: #0f1012; }
 .section-heading { display: flex; align-items: end; justify-content: space-between; gap: .7rem 1.5rem; margin-bottom: clamp(1.65rem, 4vw, 3.8rem); }
@@ -152,33 +149,97 @@ figure, h1, h2, h3, p { margin: 0; }
 .work-arrow { position: absolute; display: grid; place-items: center; right: 1rem; top: 1rem; width: 2rem; height: 2rem; border-radius: 50%; background: #2d2f33; color: var(--text); font-size: .95rem; transition: color 180ms ease, background 180ms ease; }
 .work-card a:hover .work-arrow { color: #14263f; background: var(--accent); }
 
-/* 作品カードの動き（2026-11-29 本人が案Aを選択）。
-   入場：ずっと下からゆっくり浮き上がり、最後に力が抜けて止まる。同時に出る隣とは150msずらす。
-   撓み：スクロールしている間だけ面がわずかに傾き、手を止めると水平へ戻る（手本の lusion から）。
-   写真：見ている間ずっとゆっくり流れ続ける。止まった画面を作らないため。 */
-.work-card { --rise: 110px; --dur: 1150ms; --ease: cubic-bezier(.16, 1, .3, 1); --fade: ease-out; }
-html.js .work-card {
+/* ===== サイト全体の演出（2026-11-29）=====
+   約束：ページは一枚の面。引いている間は撓んで遅れ、手を止めると静かに収まる。絵は止まらない。
+   入場の値は本人が選んだ案A（110px・1150ms・最後に力が抜ける・隣とは150msずれ）。
+   手本は lusion.co/projects（実測は docs/renewal-20261129/lusion-分解.md）。
+   手本から写したのは4つ：幕でページが始まる／動いている間は撓む／遅れて追いつく／絵は止まらない。 */
+:root {
+  --rise: 110px;
+  --rise-dur: 1150ms;
+  --rise-ease: cubic-bezier(.16, 1, .3, 1);
+  --settle: 900ms;
+}
+
+/* 1. 幕。ページを開くと地の色が上へ抜け、ページを移るときは下りてから次へ渡す。
+      上げるのは `lifted`。これは <head> の1行が1.6秒後に必ず付けるので、
+      site.js が読めなくても幕の下に取り残されない。 */
+.veil { display: none; }
+html.js .veil {
+  display: block;
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  background: var(--bg);
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  transition: transform 560ms cubic-bezier(.16, 1, .3, 1);
+}
+html.js.lifted .veil { transform: translate3d(0, -101%, 0); }
+html.js.leaving .veil { transform: translate3d(0, 0, 0); transition: transform 240ms ease-in; }
+
+/* 2. 入場と、止めたあとの引きずり。
+      `seen` で上がりきり、`settled` からはスクロールの速さを受けて遅れ（と撓み）を出す。 */
+html.js [data-rise] {
   opacity: 0;
   transform: translate3d(0, var(--rise), 0);
-  transition: opacity calc(var(--dur) * .8) var(--fade) var(--delay, 0ms),
-              transform var(--dur) var(--ease) var(--delay, 0ms);
+  transition: opacity calc(var(--rise-dur) * .8) ease-out var(--delay, 0ms),
+              transform var(--rise-dur) var(--rise-ease) var(--delay, 0ms);
 }
-html.js .work-card:not(.seen) { will-change: transform, opacity; }
-html.js .work-card.seen { opacity: 1; transform: translate3d(0, 0, 0); }
-html.js .work-card > a { transform: skewY(var(--sk, 0deg)) translate3d(0, var(--trail, 0px), 0); transition: transform 900ms cubic-bezier(.16, 1, .3, 1); }
-.work-media img { animation: drift var(--drift, 22s) ease-in-out var(--drift-delay, 0s) infinite alternate; }
+html.js [data-rise]:not(.seen) { will-change: transform, opacity; }
+html.js [data-rise].seen { opacity: 1; transform: translate3d(0, 0, 0); }
+html.js [data-rise].settled {
+  transition: transform var(--settle) var(--rise-ease);
+  transform: translate3d(0, calc(var(--trail, 0px) * var(--tk, .45)), 0) skewY(calc(var(--sk, 0deg) * var(--bk, 0)));
+}
+/* 写真のある面は撓む。文字だけの塊は撓まず、遅れて追いつくだけ（手本でも字が最後に収まる）。 */
+html.js [data-rise][data-bend] { --tk: 1; --bk: 1; }
+html.js .work-card > a { transform: skewY(var(--sk, 0deg)) translate3d(0, var(--trail, 0px), 0); transition: transform var(--settle) var(--rise-ease); }
+
+/* 3. 絵は止まらない。カードは19〜27秒、大きな写真はもっとゆっくり。 */
+.work-media img { animation: drift var(--drift, 13s) ease-in-out var(--drift-delay, 0s) infinite alternate; }
 @keyframes drift {
-  from { transform: scale(1.07) translate3d(-1.2%, -1%, 0); }
-  to { transform: scale(1.13) translate3d(1.3%, 1.2%, 0); }
+  from { transform: scale(1.06) translate3d(-2.4%, -1.8%, 0); }
+  to { transform: scale(1.24) translate3d(2.6%, 2%, 0); }
 }
-/* 名前に触れると、文字が一字ずつ送れて矢印が応える */
+.hero-photo { animation: hero-drift 19s ease-in-out infinite alternate; }
+@keyframes hero-drift {
+  from { transform: scale(1.04) translate3d(-1.6%, -1.2%, 0); }
+  to { transform: scale(1.26) translate3d(1.8%, 1.4%, 0); }
+}
+.bio-figure img, .flow-photos img { animation: drift var(--drift, 26s) ease-in-out var(--drift-delay, 0s) infinite alternate; }
+.bio-figure, .flow-photos > * { overflow: clip; }
+
+/* 4. 触れたときの応え。名前は一字ずつ送れ、矢印はせり出す（手本は左から1em）。 */
 .work-copy h3 .ch { display: inline-block; white-space: pre; transition: transform 560ms cubic-bezier(.22, .61, .36, 1); transition-delay: calc(var(--i, 0) * 40ms); }
 .work-card a:is(:hover, :focus-visible) h3 .ch { transform: translateX(.5em); }
+/* せり出すのは行の末尾の矢印だけ。丸の中の記号（.service-icon / .channel-mark）は
+   `display: grid` で中央に置いているので、ここで掴むと中身がずれる（2026-11-29 本人の指摘）。 */
+:is(.text-link, .button, .hero-works, .footer-links a, .footer-base a) > span[aria-hidden],
+.service-row > .service-arrow {
+  display: inline-block;
+  transition: transform 520ms cubic-bezier(.22, .61, .36, 1);
+}
+:is(.text-link, .button, .hero-works, .footer-links a, .footer-base a):is(:hover, :focus-visible) > span[aria-hidden],
+.service-row:is(:hover, :focus-visible) > .service-arrow { transform: translateX(.42em); }
+
+/* 端末の「動きを減らす」設定（Windowsのアニメーション切・iOSの視差を減らす）では、
+   目が回る種類の動き＝スクロールに連れた撓みと遅れだけを止める。
+   幕・入場・写真の流れは、距離と速さを控えめにして残す。全部止めると何も動かないサイトになる
+   （2026-11-29 本人のPCがこの設定で、演出が丸ごと消えていた）。 */
 @media (prefers-reduced-motion: reduce) {
-  html.js .work-card { opacity: 1; transform: none; transition: none; }
+  html.js .veil { transition: opacity 420ms ease; transform: none; }
+  html.js.lifted .veil { opacity: 0; transform: none; }
+  html.js.leaving .veil { opacity: 1; transform: none; transition: opacity 200ms ease; }
+  html.js [data-rise] { --rise: 72px; --rise-dur: 950ms; }
+  html.js [data-rise].settled { transform: none; transition: none; }
   html.js .work-card > a { transform: none; transition: none; }
-  .work-media img { animation: none; transform: scale(1.08); }
-  .work-copy h3 .ch { transition-duration: 1ms; transition-delay: 0s; }
+  .work-media img, .bio-figure img, .flow-photos img { animation-duration: calc(var(--drift, 13s) * 1.3); }
+  .hero-photo { animation-duration: 26s; }
+  @keyframes drift {
+    from { transform: scale(1.06) translate3d(-2%, -1.5%, 0); }
+    to { transform: scale(1.2) translate3d(2.2%, 1.7%, 0); }
+  }
 }
 
 .support-section { padding-block: var(--section-space); color-scheme: light; color: #17191b; background: var(--paper); }
