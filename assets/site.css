@@ -142,8 +142,7 @@ figure, h1, h2, h3, p { margin: 0; }
 .work-card > a { display: block; position: relative; height: 100%; border-radius: inherit; overflow: hidden; }
 .work-card:target { outline: 2px solid var(--accent); outline-offset: 4px; }
 .work-media { position: relative; aspect-ratio: 1.6; overflow: hidden; background: #30343a; }
-.work-media img { height: 100%; object-fit: cover; object-position: center top; transition: transform 350ms cubic-bezier(.22,.61,.36,1); }
-.work-card a:is(:hover, :focus-visible) img { transform: scale(1.038); }
+.work-media img { height: 100%; object-fit: cover; object-position: center top; }
 .work-tag { position: absolute; z-index: 1; top: .8rem; left: .85rem; padding: .14rem .56rem; background: #111319e8; color: #f1f4f8; border: 1px solid #ffffff2b; border-radius: 100vmax; font-size: .69rem; }
 .work-copy { position: relative; padding: 1.05rem 1.2rem 1.25rem; }
 .work-copy h3 { padding-right: 2.3rem; font: 720 clamp(1.06rem, 2vw, 1.55rem)/1.3 var(--sans); letter-spacing: -.035em; }
@@ -152,6 +151,35 @@ figure, h1, h2, h3, p { margin: 0; }
 .work-copy .work-caption { color: var(--muted); font-size: .74rem; letter-spacing: .05em; }
 .work-arrow { position: absolute; display: grid; place-items: center; right: 1rem; top: 1rem; width: 2rem; height: 2rem; border-radius: 50%; background: #2d2f33; color: var(--text); font-size: .95rem; transition: color 180ms ease, background 180ms ease; }
 .work-card a:hover .work-arrow { color: #14263f; background: var(--accent); }
+
+/* 作品カードの動き（2026-11-29 本人が案Aを選択）。
+   入場：ずっと下からゆっくり浮き上がり、最後に力が抜けて止まる。同時に出る隣とは150msずらす。
+   撓み：スクロールしている間だけ面がわずかに傾き、手を止めると水平へ戻る（手本の lusion から）。
+   写真：見ている間ずっとゆっくり流れ続ける。止まった画面を作らないため。 */
+.work-card { --rise: 110px; --dur: 1150ms; --ease: cubic-bezier(.16, 1, .3, 1); --fade: ease-out; }
+html.js .work-card {
+  opacity: 0;
+  transform: translate3d(0, var(--rise), 0);
+  transition: opacity calc(var(--dur) * .8) var(--fade) var(--delay, 0ms),
+              transform var(--dur) var(--ease) var(--delay, 0ms);
+}
+html.js .work-card:not(.seen) { will-change: transform, opacity; }
+html.js .work-card.seen { opacity: 1; transform: translate3d(0, 0, 0); }
+html.js .work-card > a { transform: skewY(var(--sk, 0deg)) translate3d(0, var(--trail, 0px), 0); transition: transform 900ms cubic-bezier(.16, 1, .3, 1); }
+.work-media img { animation: drift var(--drift, 22s) ease-in-out var(--drift-delay, 0s) infinite alternate; }
+@keyframes drift {
+  from { transform: scale(1.07) translate3d(-1.2%, -1%, 0); }
+  to { transform: scale(1.13) translate3d(1.3%, 1.2%, 0); }
+}
+/* 名前に触れると、文字が一字ずつ送れて矢印が応える */
+.work-copy h3 .ch { display: inline-block; white-space: pre; transition: transform 560ms cubic-bezier(.22, .61, .36, 1); transition-delay: calc(var(--i, 0) * 40ms); }
+.work-card a:is(:hover, :focus-visible) h3 .ch { transform: translateX(.5em); }
+@media (prefers-reduced-motion: reduce) {
+  html.js .work-card { opacity: 1; transform: none; transition: none; }
+  html.js .work-card > a { transform: none; transition: none; }
+  .work-media img { animation: none; transform: scale(1.08); }
+  .work-copy h3 .ch { transition-duration: 1ms; transition-delay: 0s; }
+}
 
 .support-section { padding-block: var(--section-space); color-scheme: light; color: #17191b; background: var(--paper); }
 .support-grid { display: grid; grid-template-columns: 2fr 1fr; gap: clamp(1.3rem, 3vw, 2.5rem); align-items: center; }

@@ -105,3 +105,103 @@ if (messageForm) {
     }
   });
 }
+
+/* 作品カードの動き（2026-11-29 本人が案Aを選択）
+   入場・撓み・名前の送りの3つ。値は assets/site.css 側の変数で持っている。 */
+const workCards = [...document.querySelectorAll(".work-card")];
+if (workCards.length) {
+  window.__awaiEntry = true;
+  const STEP = 150;
+
+  function reveal(cards) {
+    cards.forEach((card, i) => {
+      card.style.setProperty("--delay", i * STEP + "ms");
+      card.classList.add("seen");
+    });
+  }
+
+  if ("IntersectionObserver" in window) {
+    const waiting = new Set();
+    let pending = 0;
+    const seeing = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        seeing.unobserve(entry.target);
+        waiting.add(entry.target);
+      }
+      if (!waiting.size || pending) return;
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        const batch = [...waiting].sort(
+          (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top,
+        );
+        waiting.clear();
+        reveal(batch);
+      });
+    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.01 });
+    for (const card of workCards) seeing.observe(card);
+  } else {
+    reveal(workCards);
+  }
+
+  /* スクロールしている間だけ撓み、手を止めると水平へ戻る */
+  let lastY = window.pageYOffset;
+  let lastT = Date.now();
+  let frame = 0;
+  let settle = 0;
+  function bend(skew, trail) {
+    for (const card of workCards) {
+      card.style.setProperty("--sk", skew + "deg");
+      card.style.setProperty("--trail", trail + "px");
+    }
+  }
+  addEventListener("scroll", () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const now = Date.now();
+      const y = window.pageYOffset;
+      const speed = (y - lastY) / Math.max(16, now - lastT);
+      lastY = y;
+      lastT = now;
+      bend(
+        Math.max(-1.4, Math.min(1.4, -speed * 0.5)).toFixed(2),
+        Math.max(-13, Math.min(13, speed * 5)).toFixed(1),
+      );
+      clearTimeout(settle);
+      settle = setTimeout(() => bend("0", "0"), 90);
+    });
+  }, { passive: true });
+
+  /* 写真の流れる速さと始まりを1枚ずつずらし、全部が同じ呼吸にならないようにする */
+  workCards.forEach((card, i) => {
+    const photo = card.querySelector(".work-media img");
+    if (!photo) return;
+    photo.style.setProperty("--drift", 19 + ((i * 7) % 9) + "s");
+    photo.style.setProperty("--drift-delay", -((i * 3.4) % 11).toFixed(1) + "s");
+  });
+
+  /* 名前を一字ずつに分ける。読み上げには元の一続きの名前を渡す */
+  for (const heading of document.querySelectorAll(".work-copy h3")) {
+    const label = heading.textContent.replace(/\s+/g, " ").trim();
+    let order = 0;
+    (function split(parent) {
+      for (const node of [...parent.childNodes]) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const pieces = document.createDocumentFragment();
+          for (const letter of node.textContent) {
+            const span = document.createElement("span");
+            span.className = "ch";
+            span.style.setProperty("--i", order++);
+            span.textContent = letter;
+            pieces.append(span);
+          }
+          parent.replaceChild(pieces, node);
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          split(node);
+        }
+      }
+    })(heading);
+    heading.setAttribute("aria-label", label);
+  }
+}
