@@ -1,30 +1,9 @@
-/**
- * 徳島めしクエスト - 設定＆店舗データ
- *
- * 【Googleスプレッドシート連携のやり方】
- * SETUP_GAS.md の手順で発行した Google Apps Script のウェブアプリURLを
- * 下の API_URL に貼り付けるだけで、
- * ・店主さんからの自動登録申請（審査待ちとしてシートへ保存）
- * ・シートで「公開OK」にチェックを入れたお店の自動表示
- * が有効になります！
- */
-
+/* 本番設定。承認済みの店舗と架空の見本は混ぜない。 */
 window.TOKUSHIMA_CONFIG = {
-  // ★ 本番 Google Apps Script ウェブアプリURL（スプレッドシート直接登録＆1タップ承認）
-  API_URL: "https://script.google.com/macros/s/AKfycbxlFj7RYZktBq9_Pf2pFqI4I-NaHv8dSLJUZufq_yUJoKp6NkhzYAu6rXnsTOPkxVD0/exec",
-
-  // ★ 制作元・SNSリンク
-  LINKS: {
-    portfolio: "https://karisyacho.github.io/",
-    instagram: "https://www.instagram.com/shacho_kari/",
-    line: "https://lin.ee/TRxM4U2",
-    x: "",
-    tiktok: ""
-  }
+  PREVIEW: false,
+  API_URL: "https://script.google.com/macros/s/AKfycbxlFj7RYZktBq9_Pf2pFqI4I-NaHv8dSLJUZufq_yUJoKp6NkhzYAu6rXnsTOPkxVD0/exec"
 };
-
 window.TOKUSHIMA_STORES = {
-  // ★ 手動で載せたい実在店舗がある場合はここにも足せます（いまは 0軒 スタート！）
   REAL_STORES: [],
 
   // ★ 動画撮影・動作見本用の「架空のお店」データ（画面上部の「見本データ: ON」時のみ表示）
