@@ -256,6 +256,7 @@ html.js .work-card > a { transform: skewY(var(--sk, 0deg)) translate3d(0, var(--
 .support-contact p:not(.eyebrow) { color: var(--muted); margin-bottom: 1.1rem; font-size: .84rem; }
 .support-contact .button { display: flex; margin-top: .55rem; }
 .flow-strip { background: var(--panel); }
+.quest-strip { border-top: 1px solid #ffffff12; border-bottom: 1px solid #ffffff12; }
 .flow-strip .container { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-block: .95rem; gap: .2rem 1rem; font-size: .83rem; }
 .flow-strip p { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .8rem; }
 
