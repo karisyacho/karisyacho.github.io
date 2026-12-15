@@ -1104,6 +1104,42 @@ body {
   color: #E8F0FC;
 }
 
+.summary-preview {
+  margin: 0;
+  padding: 10px 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(250, 246, 234, 0.28);
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.55;
+  color: #FAF6EA;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.send-channel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.send-channel-stack a.rpg-btn {
+  text-decoration: none;
+}
+
+.light-link {
+  color: #D5E0F0;
+  text-align: center;
+  padding: 6px;
+}
+
+.light-link:hover {
+  color: var(--gold-coin);
+}
+
 .rpg-btn:disabled {
   opacity: 0.6;
   cursor: wait;

@@ -10,17 +10,15 @@
  */
 
 window.TOKUSHIMA_CONFIG = {
-  // ★ フォーム送信先（FormSubmit.co：Google Apps Script不要で申請メールが届く）
-  // 初回の有効化メールに記載されるランダム英数字URLへ差し替えるとメールアドレスも非公開にできます
-  FORM_ENDPOINT: "https://formsubmit.co/ajax/awai.web.tokushima@gmail.com",
-
-  // ★ もし将来 Google Apps Script へ切り替える場合用の予備欄（通常は空でOK）
+  // ★ 将来 Google Apps Script をつなぐ場合用の予備欄（空のままでもメール・LINE・DM受付で完全に動きます）
   API_URL: "",
 
-  // ★ 制作元・SNSリンク（URLが入っているものだけフッターに表示されます）
+  // ★ 制作元・受付先リンク
   LINKS: {
     portfolio: "https://karisyacho.github.io/",
     instagram: "https://www.instagram.com/shacho_kari/",
+    line: "https://lin.ee/TRxM4U2",
+    email: "awai.web.tokushima@gmail.com",
     x: "",
     tiktok: ""
   }
