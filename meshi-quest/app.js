@@ -967,27 +967,83 @@
   }
 
   async function postToGas(payload) {
+    const formEndpoint = sanitizeUrl(window.TOKUSHIMA_CONFIG?.FORM_ENDPOINT);
     const apiUrl = sanitizeUrl(window.TOKUSHIMA_CONFIG?.API_URL);
-    if (!apiUrl) {
-      // GAS未接続のローカル試作モード
-      return { ok: true, localPreview: true };
+
+    // 1. FormSubmit.co（設定不要のメール受付・完全承認制）
+    if (formEndpoint) {
+      const isStore = payload.kind === "store_apply";
+      const typeNames = (payload.types || [])
+        .map((t) => ARCHETYPES[t]?.name || t)
+        .join(" / ");
+
+      const mailBody = isStore
+        ? {
+            _subject: `【徳島めしクエスト】お店登録申請：${payload.name}`,
+            _template: "table",
+            _captcha: "false",
+            _honey: payload.website_hp || "",
+            "種別": "飲食店セルフ登録申請",
+            "お店の名前": payload.name,
+            "エリア": `${AREA_LABELS[payload.area] || payload.area}（${payload.areaLabel}）`,
+            "予算": BUDGET_LABELS[payload.budget] || payload.budget,
+            "雰囲気タイプ": typeNames,
+            "ひとこと紹介": payload.reason,
+            "特徴タグ": (payload.tags || []).join(" / ") || "なし",
+            "Instagram": payload.instagramUrl || "未記入",
+            "Googleマップ": payload.mapUrl || "未記入",
+            "確認用連絡先(非公開)": payload.contact || "未記入"
+          }
+        : {
+            _subject: `【徳島めしクエスト】推し店リクエスト：${payload.storeName}`,
+            _template: "table",
+            _captcha: "false",
+            _honey: payload.website_hp || "",
+            "種別": "視聴者からの推し店リクエスト",
+            "お店の名前": payload.storeName,
+            "だいたいの場所": payload.area,
+            "推しポイント": payload.note,
+            "診断タイプ": payload.diagnosedType || "未診断"
+          };
+
+      const res = await fetch(formEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify(mailBody)
+      });
+
+      if (!res.ok) {
+        throw new Error("送信に失敗しました。時間をおいてもう一度お試しください。");
+      }
+      const json = await res.json();
+      if (json.success === false || json.success === "false") {
+        throw new Error(json.message || "送信に失敗しました。");
+      }
+      return { ok: true };
     }
 
-    // GASのCORS制約を安全に回避するため text/plain でJSON送信
-    const res = await fetch(apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    });
+    // 2. 将来のGAS連携（API_URL設定時）
+    if (apiUrl) {
+      const res = await fetch(apiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
 
-    if (!res.ok) {
-      throw new Error("送信に失敗しました。時間をおいてもう一度お試しください。");
+      if (!res.ok) {
+        throw new Error("送信に失敗しました。時間をおいてもう一度お試しください。");
+      }
+      const json = await res.json();
+      if (!json.ok) {
+        throw new Error(json.error || "入力内容を確認してください。");
+      }
+      return json;
     }
-    const json = await res.json();
-    if (!json.ok) {
-      throw new Error(json.error || "入力内容を確認してください。");
-    }
-    return json;
+
+    return { ok: true, localPreview: true };
   }
 
   async function handleOwnerSubmit(e) {

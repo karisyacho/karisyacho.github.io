@@ -10,8 +10,11 @@
  */
 
 window.TOKUSHIMA_CONFIG = {
-  // ★ Google Apps Script のウェブアプリURL（例: "https://script.google.com/macros/s/XXXX/exec"）
-  // 空のままでもローカルの動作確認（見本データ・入力チェック）はすべて動きます。
+  // ★ フォーム送信先（FormSubmit.co：Google Apps Script不要で申請メールが届く）
+  // 初回の有効化メールに記載されるランダム英数字URLへ差し替えるとメールアドレスも非公開にできます
+  FORM_ENDPOINT: "https://formsubmit.co/ajax/awai.web.tokushima@gmail.com",
+
+  // ★ もし将来 Google Apps Script へ切り替える場合用の予備欄（通常は空でOK）
   API_URL: "",
 
   // ★ 制作元・SNSリンク（URLが入っているものだけフッターに表示されます）
