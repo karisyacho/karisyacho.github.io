@@ -10,15 +10,14 @@
  */
 
 window.TOKUSHIMA_CONFIG = {
-  // ★ 将来 Google Apps Script をつなぐ場合用の予備欄（空のままでもメール・LINE・DM受付で完全に動きます）
-  API_URL: "",
+  // ★ 本番 Google Apps Script ウェブアプリURL（スプレッドシート直接登録＆1タップ承認）
+  API_URL: "https://script.google.com/macros/s/AKfycbxlFj7RYZktBq9_Pf2pFqI4I-NaHv8dSLJUZufq_yUJoKp6NkhzYAu6rXnsTOPkxVD0/exec",
 
-  // ★ 制作元・受付先リンク
+  // ★ 制作元・SNSリンク
   LINKS: {
     portfolio: "https://karisyacho.github.io/",
     instagram: "https://www.instagram.com/shacho_kari/",
     line: "https://lin.ee/TRxM4U2",
-    email: "awai.web.tokushima@gmail.com",
     x: "",
     tiktok: ""
   }

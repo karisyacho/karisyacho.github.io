@@ -596,11 +596,6 @@
     ownerSubmitBtn: document.getElementById("ownerSubmitBtn"),
     ownerSubmitDone: document.getElementById("ownerSubmitDone"),
     ownerDoneBody: document.getElementById("ownerDoneBody"),
-    ownerSummaryPreview: document.getElementById("ownerSummaryPreview"),
-    ownerMailLink: document.getElementById("ownerMailLink"),
-    ownerLineLink: document.getElementById("ownerLineLink"),
-    ownerIgLink: document.getElementById("ownerIgLink"),
-    ownerRecopyBtn: document.getElementById("ownerRecopyBtn"),
     resetOwnerFormBtn: document.getElementById("resetOwnerFormBtn"),
 
     fanForm: document.getElementById("fanForm"),
@@ -608,11 +603,6 @@
     fanSubmitBtn: document.getElementById("fanSubmitBtn"),
     fanSubmitDone: document.getElementById("fanSubmitDone"),
     fanDoneBody: document.getElementById("fanDoneBody"),
-    fanSummaryPreview: document.getElementById("fanSummaryPreview"),
-    fanMailLink: document.getElementById("fanMailLink"),
-    fanLineLink: document.getElementById("fanLineLink"),
-    fanIgLink: document.getElementById("fanIgLink"),
-    fanRecopyBtn: document.getElementById("fanRecopyBtn"),
     resetFanFormBtn: document.getElementById("resetFanFormBtn"),
 
     toast: document.getElementById("toast"),
@@ -976,43 +966,10 @@
     node.hidden = true;
   }
 
-  function buildOwnerSummaryText(payload) {
-    const typeNames = (payload.types || [])
-      .map((t) => ARCHETYPES[t]?.name || t)
-      .join(" / ");
-    return [
-      "【徳島めしクエスト｜お店登録申請】",
-      `・店名：${payload.name}`,
-      `・エリア：${AREA_LABELS[payload.area] || payload.area}（${payload.areaLabel}）`,
-      `・予算：${BUDGET_LABELS[payload.budget] || payload.budget}`,
-      `・雰囲気：${typeNames}`,
-      `・ひとこと紹介：${payload.reason}`,
-      `・特徴タグ：${(payload.tags || []).join(" / ") || "なし"}`,
-      `・Instagram：${payload.instagramUrl || "未記入"}`,
-      `・Googleマップ：${payload.mapUrl || "未記入"}`,
-      `・連絡先（非公開）：${payload.contact || "未記入"}`
-    ].join("\n");
-  }
-
-  function buildFanSummaryText(payload) {
-    return [
-      "【徳島めしクエスト｜推し店リクエスト】",
-      `・おすすめのお店：${payload.storeName}`,
-      `・だいたいの場所：${payload.area}`,
-      `・推しポイント：${payload.note}`,
-      `・診断タイプ：${payload.diagnosedType || "未診断"}`
-    ].join("\n");
-  }
-
-  function buildMailtoHref(subject, body) {
-    const email = String(window.TOKUSHIMA_CONFIG?.LINKS?.email || "awai.web.tokushima@gmail.com").trim();
-    return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }
-
   async function postToGas(payload) {
     const apiUrl = sanitizeUrl(window.TOKUSHIMA_CONFIG?.API_URL);
     if (!apiUrl) {
-      return { ok: true, channelMode: true };
+      throw new Error("送信先が設定されていません。");
     }
 
     const res = await fetch(apiUrl, {
@@ -1112,29 +1069,17 @@
     el.ownerSubmitBtn.textContent = "ギルドへ送信中……";
 
     try {
-      const result = await postToGas(payload);
-      const summary = buildOwnerSummaryText(payload);
-      state.lastOwnerSummary = summary;
-      el.ownerSummaryPreview.textContent = summary;
-      el.ownerMailLink.href = buildMailtoHref(`【徳島めしクエスト】お店登録申請：${name}`, summary);
-
+      await postToGas(payload);
       Sound.fanfare();
       el.ownerForm.hidden = true;
       el.ownerSubmitDone.hidden = false;
-
-      if (result.channelMode) {
-        copyToClipboard(summary, "申請内容をコピーしました！下のボタンから送れます");
-        el.ownerDoneBody.textContent =
-          "申請内容をコピー済みです！メール（本文入力済み）・公式LINE・Instagramのどれかからそのまま送ってください。確認後にマップへ反映します。";
-      } else {
-        el.ownerDoneBody.textContent =
-          `「${name}」の登録申請を受け付けました！内容を確認しだいマップへ反映されます。ありがとうございます！`;
-      }
+      el.ownerDoneBody.textContent =
+        `「${name}」の登録申請を受け付けました！内容を確認しだいマップへ反映されます。ありがとうございます！`;
     } catch (err) {
       showFormError(el.ownerFormError, err.message || "送信に失敗しました。");
     } finally {
       el.ownerSubmitBtn.disabled = false;
-      el.ownerSubmitBtn.innerHTML = '<span class="cursor-tri" aria-hidden="true">▶</span>登録申請データをつくる';
+      el.ownerSubmitBtn.innerHTML = '<span class="cursor-tri" aria-hidden="true">▶</span>ギルドへ登録申請する';
     }
   }
 
@@ -1180,29 +1125,17 @@
     el.fanSubmitBtn.textContent = "送信中……";
 
     try {
-      const result = await postToGas(payload);
-      const summary = buildFanSummaryText(payload);
-      state.lastFanSummary = summary;
-      el.fanSummaryPreview.textContent = summary;
-      el.fanMailLink.href = buildMailtoHref(`【徳島めしクエスト】推し店リクエスト：${storeName}`, summary);
-
+      await postToGas(payload);
       Sound.fanfare();
       el.fanForm.hidden = true;
       el.fanSubmitDone.hidden = false;
-
-      if (result.channelMode) {
-        copyToClipboard(summary, "リクエスト内容をコピーしました！");
-        el.fanDoneBody.textContent =
-          "リクエスト内容をコピー済みです！メール・公式LINE・Instagramのどれかからそのまま送ってください。お声がけ候補に入れます！";
-      } else {
-        el.fanDoneBody.textContent =
-          `「${storeName}」を教えてくれてありがとうございます！社長(仮)のお声がけリストに入れました。`;
-      }
+      el.fanDoneBody.textContent =
+        `「${storeName}」を教えてくれてありがとうございます！社長(仮)のお声がけリストに入れました。`;
     } catch (err) {
       showFormError(el.fanFormError, err.message || "送信に失敗しました。");
     } finally {
       el.fanSubmitBtn.disabled = false;
-      el.fanSubmitBtn.innerHTML = '<span class="cursor-tri" aria-hidden="true">▶</span>リクエスト文をつくる';
+      el.fanSubmitBtn.innerHTML = '<span class="cursor-tri" aria-hidden="true">▶</span>推し店リクエストを送る';
     }
   }
 
@@ -1287,17 +1220,6 @@
       { label: "X", url: sanitizeUrl(links.x) },
       { label: "TikTok", url: sanitizeUrl(links.tiktok) }
     ].filter((item) => item.url);
-
-    const lineUrl = sanitizeUrl(links.line);
-    const igUrl = normalizeInstagramUrl(links.instagram);
-    if (lineUrl) {
-      if (el.ownerLineLink) el.ownerLineLink.href = lineUrl;
-      if (el.fanLineLink) el.fanLineLink.href = lineUrl;
-    }
-    if (igUrl) {
-      if (el.ownerIgLink) el.ownerIgLink.href = igUrl;
-      if (el.fanIgLink) el.fanIgLink.href = igUrl;
-    }
 
     if (snsItems.length > 0 && el.footerSnsLinks) {
       el.footerSnsLinks.innerHTML = snsItems
@@ -1389,25 +1311,16 @@
     el.ownerForm.addEventListener("submit", handleOwnerSubmit);
     el.fanForm.addEventListener("submit", handleFanSubmit);
 
-    el.ownerRecopyBtn.addEventListener("click", () => {
-      if (state.lastOwnerSummary) {
-        copyToClipboard(state.lastOwnerSummary, "申請文をコピーしました！");
-      }
-    });
-
-    el.fanRecopyBtn.addEventListener("click", () => {
-      if (state.lastFanSummary) {
-        copyToClipboard(state.lastFanSummary, "リクエスト文をコピーしました！");
-      }
-    });
-
     el.resetOwnerFormBtn.addEventListener("click", () => {
+      el.ownerForm.reset();
+      el.ownerReasonCount.textContent = "0";
       el.ownerForm.hidden = false;
       el.ownerSubmitDone.hidden = true;
       state.modalOpenedAt = Date.now();
     });
 
     el.resetFanFormBtn.addEventListener("click", () => {
+      el.fanForm.reset();
       el.fanForm.hidden = false;
       el.fanSubmitDone.hidden = true;
       state.modalOpenedAt = Date.now();
